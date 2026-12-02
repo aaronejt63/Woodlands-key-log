@@ -270,7 +270,7 @@ function act(kind){
 }
 // Automatic sending (no email app): posts the log to FormSubmit, which emails it to the site office.
 // LIVE register (Google Sheet web app). Empty = use FormSubmit + keys-out.json only.
-const LIVE_URL="", LIVE_TOKEN="woodlands-d100";
+const LIVE_URL="https://script.google.com/macros/s/AKfycbwOzLCl6XKlXRtenEgVnZqToxg4jVJiozay2hkaTfI63SGv50XiR7_4WnQTUVC-2YM/exec", LIVE_TOKEN="woodlands-d100";
 async function postLive(p){
   const r=await fetch(LIVE_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
     body:JSON.stringify({token:LIVE_TOKEN,action:p.action,plots:p.plots||[],keys:p.keys,time:p.time,name:st.me&&st.me.name,company:st.me&&st.me.co,trade:st.me&&st.me.type,subj:p.subj,body:p.body})});
@@ -327,7 +327,8 @@ $("shCopy").onclick=async()=>{if(!pending)return;pressed("shCopy");const t=pendi
   try{await navigator.clipboard.writeText(t);$("shCopy").textContent="Copied ✓";$("tapMsg").textContent="Now open your email, paste it in and send to aparradine@ejt63.co.uk";}
   catch(e){$("shCopy").textContent="Copy blocked - press and hold the text above";}};
 $("shClose").onclick=()=>{$("sheet").hidden=true;pressed("");$("tapMsg").textContent="";$("shCopy").textContent="Copy text";};
-async function loadLive(){try{const r=await fetch(LIVE_URL?(LIVE_URL+"?t="+Date.now()):"keys-out.json",{cache:"no-store"});if(r.ok){const j=await r.json();if(j&&Array.isArray(j.out))LIVE=j;}}catch(e){}
+async function getJ(u){const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw 0;const j=await r.json();if(!j||!Array.isArray(j.out))throw 0;return j;}
+async function loadLive(){try{LIVE=await getJ(LIVE_URL?(LIVE_URL+"?t="+Date.now()):"keys-out.json");}catch(e){if(LIVE_URL){try{LIVE=await getJ("keys-out.json");}catch(e2){}}}
   $("liveNote").textContent=LIVE.live?("Live - checked "+tm(new Date())+". Red = keys out with another company."):LIVE.updated?("Keys out board last updated "+LIVE.updated+". Red = keys out with another company (company shown)."):"Keys out board not available right now.";render();}
 // Key fob / QR scan: page opened as ...?plot=park-375 adds that plot to the ticked list (scans add up)
 (function(){try{const u=new URL(location.href);const p=(u.searchParams.get("plot")||"").toLowerCase().replace(/[^a-z0-9-]/g,"");
