@@ -60,6 +60,7 @@ input[type=text],select{width:100%;background:var(--surface-2);border:1px solid 
 .btn:active,.btn:focus-visible{border-color:#14b8e6!important;outline:none}
 .btn.pressed{border-color:#14b8e6!important;box-shadow:0 0 0 3px rgba(20,184,230,.35)}
 .btn.suggest{box-shadow:0 0 0 3px #fff}
+.sentbig{font-family:var(--display);font-size:28px;font-weight:700;text-align:center;margin:4px 0}
 .tapmsg{font-size:14px;text-align:center;color:#14b8e6;min-height:20px;margin:0}
 .dock{position:fixed;left:0;right:0;bottom:0;background:rgba(11,22,36,.97);border-top:1px solid var(--line);padding:10px max(12px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom))}
 .dock .in{max-width:640px;margin:0 auto;display:grid;gap:8px}
@@ -137,7 +138,9 @@ th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase}
 <div class="sheet" id="sheet" hidden>
   <div class="box">
     <h2 style="font-size:22px" id="shT">Send to Aaron</h2>
-    <p class="hint" id="shP">Your email opens with this filled in. Just press Send.</p>
+    <p class="hint" id="shP">Sending to the site office…</p>
+    <p class="sentbig" id="shBig"></p>
+    <details id="manual"><summary class="hint" style="cursor:pointer;text-align:center">Not sent? Email it yourself instead</summary><div style="display:grid;gap:10px;margin-top:10px">
         <p class="hint" style="text-align:center">Tap the email app you use. To: aparradine@ejt63.co.uk</p>
     <p class="hint" style="text-align:center;font-size:13px">Opened from WhatsApp? Tap the ⋯ menu and "Open in Safari" first.</p>
     <a class="btn go" id="shGm" href="#" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;display:block">Send with Gmail</a>
@@ -148,6 +151,7 @@ th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase}
     <a class="btn ghost" id="shSms" href="#" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;display:block">Send as a text message</a>
     <details><summary class="hint" style="cursor:pointer">Show what will be sent</summary><pre id="shBody"></pre></details>
     <button class="btn ghost" id="shCopy">Copy text</button>
+    </div></details>
     <p class="tapmsg" id="tapMsg" aria-live="polite"></p>
     <button class="btn ghost" id="shClose">Done</button>
   </div>
@@ -248,10 +252,29 @@ function act(kind){
   const cut=Date.now()-30*864e5; st.hist=st.hist.filter(r=>new Date(r.at).getTime()>cut);
   sel.clear(); st.basket=[]; save(); render();
   pending={subj,body:lines.join("\n")};
-  $("shT").textContent=kind==="OUT"?"Keys taken - send to Aaron":"Keys returned - send to Aaron";
+  $("shT").textContent=kind==="OUT"?"Keys taken":"Keys returned";
   $("shBody").textContent=pending.subj+"\n\n"+pending.body;
-  setLinks(); $("sheet").hidden=false;
+  setLinks(); $("sheet").hidden=false; sendNow(pending);
 }
+// Automatic sending (no email app): posts the log to FormSubmit, which emails it to the site office.
+async function postLog(p){
+  const r=await fetch("https://formsubmit.co/ajax/"+TO,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},
+    body:JSON.stringify({_subject:p.subj,_template:"box",_captcha:"false",message:p.body})});
+  const j=await r.json().catch(()=>({})); if(!r.ok||String(j.success)==="false")throw new Error(j.message||("HTTP "+r.status)); return j;
+}
+async function sendNow(p){
+  $("manual").open=false; $("shBig").textContent="Sending…"; $("shBig").style.color=""; $("shP").textContent="Sending to the site office…";
+  try{ await postLog(p); $("shBig").textContent="Sent ✓"; $("shBig").style.color="#22d07a"; $("shP").textContent="Logged with the site office. You can close this.";
+  }catch(e){
+    st.queue=st.queue||[]; if(!st.queue.some(q=>q.subj===p.subj))st.queue.push(p); save();
+    $("shBig").textContent=navigator.onLine===false?"No signal - saved":"Not sent yet - saved"; $("shBig").style.color="#f2c230";
+    $("shP").textContent="It will send automatically when you have signal. Or use the email buttons below.";
+  }
+}
+async function flushQueue(){ if(!st.queue||!st.queue.length)return; const left=[];
+  for(const q of st.queue){ try{await postLog(q);}catch(e){left.push(q);} } st.queue=left; save();
+  if(!left.length){ const n=$("scanNote"); if(n) n.textContent="Saved key logs have now been sent ✓"; } }
+window.addEventListener("online",flushQueue);
 $("outBtn").onclick=()=>act("OUT");
 $("backBtn").onclick=()=>act("BACK");
 function setLinks(){const t=pending.subj+"\n\n"+pending.body;$("shSend").href="mailto:"+TO+"?subject="+encodeURIComponent(pending.subj)+"&body="+encodeURIComponent(pending.body);const q="to="+encodeURIComponent(TO)+"&subject="+encodeURIComponent(pending.subj)+"&body="+encodeURIComponent(pending.body);
@@ -291,7 +314,7 @@ async function loadLive(){try{const r=await fetch("keys-out.json",{cache:"no-sto
     u.searchParams.delete("plot"); history.replaceState(null,"",u.pathname+(u.search||""));}
 }catch(e){}})();
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});}
-showMe(); render(); loadLive(); setInterval(loadLive,120000);
+showMe(); render(); loadLive(); setTimeout(flushQueue,1500); setInterval(loadLive,120000);
 </script>
 </body>
 </html>
