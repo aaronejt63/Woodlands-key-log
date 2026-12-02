@@ -10,7 +10,7 @@
 :root{
   --bg:#0b1624; --surface:#112134; --surface-2:#18304a; --line:#24405f; --fg:#eaf2f8; --muted:#93a8bd;
   --g1:#22d07a; --g2:#14b8e6; --grad:linear-gradient(135deg,var(--g1),var(--g2)); --on-accent:#06121e;
-  --park:#7fb0ff; --meadow:#9fd0ab; --out:#ff9a3c; --sel:#f2c230;
+  --park:#7fb0ff; --meadow:#9CAF88; --out:#ff9a3c; --sel:#f2c230;
   --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
   --body:"Barlow",Roboto,"Segoe UI",Arial,Helvetica,sans-serif;
   color-scheme:dark;
@@ -41,6 +41,8 @@ input[type=text],select{width:100%;background:var(--surface-2);border:1px solid 
 .plot{position:relative;min-height:66px;border:2px solid var(--line);background:var(--surface);border-radius:10px;padding:6px 4px;text-align:center;cursor:pointer}
 .plot .n{font-family:var(--display);font-size:26px;font-weight:700;line-height:1}
 .plot .s{font-size:11px;color:var(--muted);display:block;margin-top:2px}
+body.meadow .plot:not(.out):not(.taken):not(.sel){border-color:#5f7356}
+body.meadow .plot .n{color:#cfdcc4}
 .plot.out{border-color:var(--out);background:#3a2410}
 .plot.out .s{color:var(--out);font-weight:600}
 .plot.taken{border-color:#ff6b6b;background:#3d1a1d}
@@ -208,6 +210,7 @@ function render(){
     b.setAttribute("aria-pressed",sel.has(k)); g.append(b);
   });
   document.querySelectorAll(".tabs button").forEach(t=>t.setAttribute("aria-selected",t.dataset.s===site));
+  document.body.classList.toggle("meadow",site==="meadow");
   const n=sel.size;
   $("sum").textContent=n?("Ticked: "+[...sel].map(k=>{const [s,p]=k.split("-");return SN[s]+" "+p;}).join(", ")):"Nothing ticked";
   $("outBtn").disabled=$("backBtn").disabled=!n;
