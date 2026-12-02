@@ -94,7 +94,7 @@ th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase}
     <label for="nm">Your full name (first name and surname)</label><input type="text" id="nm" autocomplete="name">
     <label for="coSel">Company</label><select id="coSel"></select>
     <input type="text" id="co" placeholder="Type your company name" hidden style="margin-top:8px">
-    <label for="ty">Your trade (other people only see this, not your name)</label>
+    <label for="ty" id="tyLbl">Your trade (other people only see this, not your name)</label>
     <select id="ty"></select>
     <p class="tapmsg" id="nmErr" style="color:#ff9b9b;text-align:left"></p>
     <div style="margin-top:12px"><button class="btn go" id="saveMe" style="width:100%">Save</button></div>
@@ -168,6 +168,9 @@ const GROUP=t=>t==="Management"||t==="Site team"?"Staff":t==="Cleaner"?"Cleaners
 TRADES.forEach(t=>{const o=document.createElement("option");o.value=t;o.textContent=t;document.getElementById("ty").append(o);});
 const COMPANIES=["EJT Group","Wickford Development Company (WDC)","ACP Carpentry","Bellhouse Plumbing & Heating","Chignal (bricklaying)","CM Joinery","CNF Woodworks (kitchens)","Crammonds Fireplaces","East Anglia Scaffolding","Enviro-Therm (loft insulation)","Heybridge Contracts (coving)","Imperial Cleaning","KD Waller (painting)","Lubina Kitchen Company","N M Holland","NRG Electrical","Pestell (sales)","Ridgewell (groundworks)","S N Rose Roofing","Seven Seas (worktops)","Supreme Installations (windows)","Wilkins & Dallas (render)"];
 COMPANIES.concat(["Other - type it"]).forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;document.getElementById("coSel").append(o);});
+const COTRADE={"Wickford Development Company (WDC)":"Management","ACP Carpentry":"Carpenter","Bellhouse Plumbing & Heating":"Plumber","Chignal (bricklaying)":"Bricklayer","CM Joinery":"Joiner","CNF Woodworks (kitchens)":"Kitchen fitter","Crammonds Fireplaces":"Fireplace fitter","East Anglia Scaffolding":"Scaffolder","Enviro-Therm (loft insulation)":"Loft insulation","Heybridge Contracts (coving)":"Coving","Imperial Cleaning":"Cleaner","KD Waller (painting)":"Painter","Lubina Kitchen Company":"Kitchen fitter","N M Holland":"Mastic","NRG Electrical":"Electrician","Pestell (sales)":"Sales","Ridgewell (groundworks)":"Groundworker","S N Rose Roofing":"Roofer","Seven Seas (worktops)":"Worktops","Supreme Installations (windows)":"Windows","Wilkins & Dallas (render)":"Render"};
+function tradeVis(){const c=document.getElementById("coSel").value, auto=COTRADE[c]; document.getElementById("ty").hidden=!!auto; document.getElementById("tyLbl").textContent=auto?"":"Your trade (other people only see this, not your name)";}
+document.getElementById("coSel").addEventListener("change",tradeVis);
 document.getElementById("coSel").onchange=()=>{const oth=document.getElementById("coSel").value==="Other - type it";document.getElementById("co").hidden=!oth;if(oth)document.getElementById("co").focus();};
 let LIVE={updated:"",out:[]};
 const LS="ejtKeyLog.v1";
@@ -190,8 +193,8 @@ function showMe(){
   if(me){$("whoName").textContent=me.name;$("whoCo").textContent=[me.co,me.type].filter(Boolean).join(" · ");}
   else{const m=st.lastMe||DEF;$("nm").value=m.name;if(COMPANIES.includes(m.co)){$("coSel").value=m.co;$("co").hidden=true;}else if(m.co){$("coSel").value="Other - type it";$("co").value=m.co;$("co").hidden=false;}else{$("coSel").value="EJT Group";$("co").hidden=true;}$("ty").value=TRADES.includes(m.type)?m.type:"Management";}
 }
-$("saveMe").onclick=()=>{const n=$("nm").value.trim(),c=$("coSel").value==="Other - type it"?$("co").value.trim():$("coSel").value;if(n.split(/\s+/).filter(w=>w.length>1).length<2){$("nmErr").textContent="Please enter your first name and surname - keys can't be signed out without a name.";$("nm").focus();return;}if(!c){$("nmErr").textContent="Please type your company name.";$("co").focus();return;}$("nmErr").textContent="";st.me={name:n,co:c,type:$("ty").value};save();showMe();};
-$("editMe").onclick=()=>{st.lastMe=st.me;st.me=null;showMe();$("nm").focus();};
+$("saveMe").onclick=()=>{const n=$("nm").value.trim(),c=$("coSel").value==="Other - type it"?$("co").value.trim():$("coSel").value;if(n.split(/\s+/).filter(w=>w.length>1).length<2){$("nmErr").textContent="Please enter your first name and surname - keys can't be signed out without a name.";$("nm").focus();return;}if(!c){$("nmErr").textContent="Please type your company name.";$("co").focus();return;}$("nmErr").textContent="";st.me={name:n,co:c,type:COTRADE[c]||$("ty").value};save();showMe();};
+$("editMe").onclick=()=>{st.lastMe=st.me;st.me=null;showMe();tradeVis();$("nm").focus();};
 
 function render(){
   const g=$("grid"); g.textContent="";
@@ -317,7 +320,7 @@ async function loadLive(){try{const r=await fetch("keys-out.json",{cache:"no-sto
     u.searchParams.delete("plot"); history.replaceState(null,"",u.pathname+(u.search||""));}
 }catch(e){}})();
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});}
-showMe(); render(); loadLive(); setTimeout(flushQueue,1500); setInterval(loadLive,120000);
+showMe(); tradeVis(); render(); loadLive(); setTimeout(flushQueue,1500); setInterval(loadLive,120000);
 </script>
 </body>
 </html>
