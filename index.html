@@ -36,7 +36,8 @@ input[type=text],select{width:100%;background:var(--surface-2);border:1px solid 
 .tabs button{flex:1;border:0;background:transparent;padding:10px;border-radius:7px;font-family:var(--display);font-size:18px;font-weight:600;text-transform:uppercase;color:var(--muted);cursor:pointer}
 .tabs button[aria-selected=true]{background:var(--tc);color:var(--on-accent)}
 .tabs [data-s=park]{--tc:var(--park)}
-.tabs [data-s=park][aria-selected=true]{color:#0B1830} .tabs [data-s=meadow]{--tc:var(--meadow)}
+.tabs [data-s=park][aria-selected=true]{color:#0B1830} .tabs [data-s=meadow]{--tc:var(--meadow)} .tabs [data-s=plant]{--tc:#f2c230}
+.plot.pl .n{font-size:17px;padding-top:4px} .plot.pl .o{font-size:10px;color:var(--muted);display:block;margin-top:2px;opacity:.8}
 .hint{color:var(--muted);font-size:14px;margin:0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
 .plot{position:relative;min-height:66px;border:2px solid var(--line);background:var(--surface);border-radius:10px;padding:6px 4px;text-align:center;cursor:pointer}
@@ -109,14 +110,15 @@ th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase}
   <div class="tabs" role="tablist">
     <button role="tab" data-s="park" aria-selected="true">Woodlands Park</button>
     <button role="tab" data-s="meadow" aria-selected="false">Woodlands Meadow</button>
+    <button role="tab" data-s="plant" aria-selected="false">Plant</button>
   </div>
-  <p class="hint">Tap a plot to tick it. Orange = keys you have out. Red = out with another company.</p>
+  <p class="hint" id="gridHint">Tap a plot to tick it. Orange = keys you have out. Red = out with another company.</p>
   <p class="live" id="liveNote">Checking which keys are out…</p>
   <p class="tapmsg" id="scanNote" style="text-align:left"></p>
   <div class="grid" id="grid"></div>
 
   <section class="card">
-    <label for="extra" style="margin-top:0">Plot not on the list?</label>
+    <label for="extra" style="margin-top:0" id="extraLbl">Plot not on the list?</label>
     <div class="add"><input type="text" id="extra" inputmode="numeric" placeholder="Plot number"><button class="btn ghost" id="addBtn">Add</button></div>
   </section>
 
@@ -161,7 +163,7 @@ th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase}
 </div>
 
 <script>
-const TO="aparradine@ejt63.co.uk", WA="447803187623", VER="v1 02/12/26";
+const TO="aparradine@ejt63.co.uk", WA="447803187623", VER="v2 02/12/26 plant keys";
 const PLOTS={"park": [{"p": 352, "t": "Reserved"}, {"p": 357, "t": ""}, {"p": 359, "t": ""}, {"p": 360, "t": "Show home"}, {"p": 373, "t": ""}, {"p": 374, "t": ""}, {"p": 375, "t": ""}, {"p": 376, "t": ""}, {"p": 377, "t": ""}, {"p": 378, "t": ""}, {"p": 380, "t": ""}, {"p": 382, "t": ""}, {"p": 383, "t": ""}, {"p": 384, "t": ""}, {"p": 388, "t": ""}, {"p": 390, "t": ""}, {"p": 392, "t": ""}, {"p": 396, "t": ""}, {"p": 399, "t": ""}, {"p": 402, "t": ""}, {"p": 403, "t": ""}, {"p": 404, "t": ""}, {"p": 407, "t": ""}, {"p": 408, "t": ""}, {"p": 409, "t": ""}, {"p": 410, "t": ""}, {"p": 411, "t": ""}, {"p": 412, "t": ""}, {"p": 413, "t": ""}, {"p": 414, "t": ""}, {"p": 29, "t": "Exchanged"}, {"p": 7, "t": "Show home"}, {"p": 303, "t": "Shell"}, {"p": 304, "t": "Shell"}, {"p": 305, "t": "Build"}, {"p": 306, "t": "Build"}, {"p": 361, "t": "Build"}, {"p": 365, "t": "Build"}, {"p": 366, "t": "Build"}, {"p": 368, "t": "Build"}, {"p": 369, "t": "Build"}, {"p": 370, "t": "Build"}, {"p": 371, "t": "Build"}, {"p": 372, "t": "Build"}, {"p": 367, "t": ""}, {"p": 6, "t": "Reserved"}], "meadow": [{"p": 1, "t": ""}, {"p": 2, "t": "Show home"}, {"p": 3, "t": ""}, {"p": 4, "t": ""}, {"p": 5, "t": ""}, {"p": 98, "t": ""}, {"p": 100, "t": ""}, {"p": 102, "t": ""}, {"p": 103, "t": ""}, {"p": 105, "t": ""}, {"p": 106, "t": ""}, {"p": 114, "t": "Show home"}, {"p": 116, "t": ""}, {"p": 117, "t": ""}]};
 const DEF={name:"",co:"",type:"Management"};
 const TRADES=["Management","Site team","House checks (WDC)","Sales","Cleaner","Carpenter","Plumber","Electrician","Bricklayer","Plasterer","Painter","Groundworker","Roofer","Tiler","Kitchen fitter","Other trade"];
@@ -184,7 +186,13 @@ const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,"0");
 const dt=d=>pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+String(d.getFullYear()).slice(2);
 const tm=d=>pad(d.getHours())+":"+pad(d.getMinutes());
-const SN={park:"Park",meadow:"Meadow"};
+const SN={park:"Park",meadow:"Meadow",plant:"Plant"};
+// Plant keys: list comes from Enterpriser (Plant on Site, D100) via plant.json, refreshed by the morning Keys run.
+let PLANT=[];
+function plantOf(p){return PLANT.find(x=>String(x.p)===String(p));}
+function lbl(s,p){if(s==="plant"){const x=plantOf(p);return "Plant "+(x?(x.n+" "+x.t):p);}return SN[s]+" "+p;}
+function kl(k){return k==="full"?"Full set":k==="plant"?"Plant key":"Site key";}
+async function loadPlant(){try{const r=await fetch("plant.json",{cache:"no-store"});const j=await r.json();if(j&&Array.isArray(j.items)){PLANT=j.items;PLOTS.plant=j.items.map(x=>({p:x.p,t:x.t}));render();}}catch(e){}}
 function dur(ms){const m=Math.max(0,Math.round(ms/60000));return m<60?m+" min":Math.floor(m/60)+" h "+pad(m%60)+" min";}
 function key(s,p){return s+"-"+p;}
 function ukDate(s){const m=String(s||"").match(/(\d\d)\/(\d\d)\/(\d\d) (\d\d):(\d\d)/);return m?new Date(2000+ +m[3],m[2]-1,+m[1],+m[4],+m[5]):null;}
@@ -204,23 +212,26 @@ function render(){
   const list=(PLOTS[site]||[]).slice();
   (st.extra||[]).filter(x=>x.s===site&&!list.some(p=>p.p===x.p)).forEach(x=>list.push({p:x.p,t:"Added"}));
   Object.keys(st.out).forEach(k=>{const [s,p]=k.split("-");if(s===site&&!list.some(x=>String(x.p)===p))list.push({p:+p||p,t:""});});
-  list.sort((a,b)=>(+a.p)-(+b.p));
+  if(site!=="plant")list.sort((a,b)=>(+a.p)-(+b.p));
   list.forEach(o=>{
     const k=key(site,o.p), b=document.createElement("button"); b.type="button"; b.className="plot";
     const o2=st.out[k];
     const lv0=!o2&&(LIVE.out||[]).find(x=>x.s===site&&String(x.p)===String(o.p));
     const lv=lv0&&!returnedAfter(k,lv0.since)?lv0:null;
     if(o2)b.classList.add("out"); else if(lv)b.classList.add("taken"); if(sel.has(k))b.classList.add("sel");
-    const n=document.createElement("span");n.className="n";n.textContent=o.p;
+    const pi=site==="plant"?plantOf(o.p):null; if(site==="plant")b.classList.add("pl");
+    const n=document.createElement("span");n.className="n";n.textContent=pi?pi.n:o.p;
     const s=document.createElement("span");s.className="s";s.textContent=o2?("You · "+tm(new Date(o2.at))):lv?("OUT · "+(lv.co||lv.trade)):(o.t||"");
     if(lv&&!o2)b.title="Keys out with "+(lv.co||lv.trade)+(lv.since?" since "+lv.since:"");
-    b.append(n,s); b.onclick=()=>{sel.has(k)?sel.delete(k):sel.add(k);saveSel();render();};
+    if(pi){const w=document.createElement("span");w.className="o";w.textContent=(o2||lv)?pi.t:(pi.o+(pi.off?" · OFF HIRE - key back?":""));b.append(n,s,w);}else b.append(n,s); b.onclick=()=>{sel.has(k)?sel.delete(k):sel.add(k);saveSel();render();};
     b.setAttribute("aria-pressed",sel.has(k)); g.append(b);
   });
   document.querySelectorAll(".tabs button").forEach(t=>t.setAttribute("aria-selected",t.dataset.s===site));
   document.body.classList.toggle("meadow",site==="meadow");
+  $("gridHint").textContent=site==="plant"?"Tap a machine or cabin to tick it. Orange = keys you have out. Red = out with another company.":"Tap a plot to tick it. Orange = keys you have out. Red = out with another company.";
+  $("extraLbl").textContent=site==="plant"?"Plant not on the list? Type its plant number":"Plot not on the list?";
   const n=sel.size;
-  $("sum").textContent=n?("Ticked: "+[...sel].map(k=>{const [s,p]=k.split("-");return SN[s]+" "+p;}).join(", ")):"Nothing ticked";
+  $("sum").textContent=n?("Ticked: "+[...sel].map(k=>{const [s,p]=k.split("-");return lbl(s,p);}).join(", ")):"Nothing ticked";
   $("outBtn").disabled=$("backBtn").disabled=!n;
   const mine=n&&[...sel].every(k=>st.out[k]), none=n&&[...sel].every(k=>!st.out[k]);
   $("outBtn").classList.toggle("suggest",!!none); $("backBtn").classList.toggle("suggest",!!mine);
@@ -247,23 +258,23 @@ let pending=null;
 function act(kind){
   if(!st.me||!st.me.name||st.me.name.split(/\s+/).length<2){st.me=null;showMe();$("nmErr").textContent="Enter your name first - keys can't be taken or returned without a name.";$("nm").focus();window.scrollTo(0,0);return;}
   const now=new Date(), keys=document.querySelector("input[name=k]:checked").value;
-  const items=[...sel].sort().map(k=>{const [s,p]=k.split("-");const o=st.out[k];return {s,p,k,outAt:o?o.at:null,keys:o?o.keys:keys};});
-  const label=items.map(i=>SN[i.s]+" "+i.p);
+  const items=[...sel].sort().map(k=>{const [s,p]=k.split("-");const o=st.out[k];return {s,p,k,outAt:o?o.at:null,keys:s==="plant"?"plant":(o?o.keys:keys)};});
+  const label=items.map(i=>lbl(i.s,i.p));
   let lines=["KEY LOG","Name: "+st.me.name,"Company: "+st.me.co,"Trade: "+st.me.type,"Board group: "+GROUP(st.me.type),
     "Action: "+(kind==="OUT"?"OUT (keys taken)":"BACK (keys returned)"),"Date: "+dt(now),"Time: "+tm(now),
-    "Keys: "+(kind==="OUT"?(keys==="full"?"Full set":"Site key (everyday)"):"see each plot")];
+    "Keys: "+(kind==="OUT"?(items.every(i=>i.s==="plant")?"Plant key":keys==="full"?"Full set":"Site key (everyday)"):"see each plot")];
   lines.push("Plots:");
-  items.forEach(i=>{let l="- "+SN[i.s]+" "+i.p;
-    if(kind==="BACK"){l+=i.outAt?(" | "+(i.keys==="full"?"Full set":"Site key")+" | out "+dt(new Date(i.outAt))+" "+tm(new Date(i.outAt))+" | back "+tm(now)+" | "+dur(now-new Date(i.outAt))):" | out time not on this phone";}
+  items.forEach(i=>{let l="- "+lbl(i.s,i.p)+(kind==="OUT"&&i.s==="plant"?" | Plant key":"");
+    if(kind==="BACK"){l+=i.outAt?(" | "+kl(i.keys)+" | out "+dt(new Date(i.outAt))+" "+tm(new Date(i.outAt))+" | back "+tm(now)+" | "+dur(now-new Date(i.outAt))):" | out time not on this phone";}
     lines.push(l);});
   lines.push("","Sent from the EJT Woodlands Key Log ("+VER+")");
-  const subj="KEY LOG - "+st.me.name+(st.me.co?" ("+st.me.co+")":"")+" - "+(kind==="OUT"?"OUT ":"BACK ")+items.map(i=>i.p).join(", ")+" - "+dt(now)+" "+tm(now);
-  st.back=st.back||{}; items.forEach(i=>{if(kind==="OUT"){st.out[i.k]={at:now.toISOString(),keys};delete st.back[i.k];}else{delete st.out[i.k];st.back[i.k]=now.toISOString();}});
+  const subj="KEY LOG - "+st.me.name+(st.me.co?" ("+st.me.co+")":"")+" - "+(kind==="OUT"?"OUT ":"BACK ")+items.map(i=>i.s==="plant"?(plantOf(i.p)||{n:i.p}).n:i.p).join(", ")+" - "+dt(now)+" "+tm(now);
+  st.back=st.back||{}; items.forEach(i=>{if(kind==="OUT"){st.out[i.k]={at:now.toISOString(),keys:i.keys};delete st.back[i.k];}else{delete st.out[i.k];st.back[i.k]=now.toISOString();}});
   if(kind==="BACK"){LIVE.out=(LIVE.out||[]).filter(x=>!items.some(i=>i.s===x.s&&String(i.p)===String(x.p)));}
   st.hist.push({at:now.toISOString(),act:kind,plots:label});
   const cut=Date.now()-30*864e5; st.hist=st.hist.filter(r=>new Date(r.at).getTime()>cut);
   sel.clear(); st.basket=[]; save(); render();
-  pending={subj,body:lines.join("\n"),action:kind,keys:(keys==="full"?"Full set":"Site key"),time:dt(now)+" "+tm(now),plots:items.map(i=>({s:i.s,p:i.p,keys:(i.keys==="full"?"Full set":"Site key")}))};
+  pending={subj,body:lines.join("\n"),action:kind,keys:(keys==="full"?"Full set":"Site key"),time:dt(now)+" "+tm(now),plots:items.map(i=>({s:i.s,p:i.p,name:i.s==="plant"?lbl(i.s,i.p):undefined,keys:kl(i.keys)}))};
   $("shT").textContent=kind==="OUT"?"Keys taken":"Keys returned";
   $("shBody").textContent=pending.subj+"\n\n"+pending.body;
   setLinks(); $("sheet").hidden=false; sendNow(pending);
@@ -332,14 +343,14 @@ async function loadLive(){try{LIVE=await getJ(LIVE_URL?(LIVE_URL+"?t="+Date.now(
   $("liveNote").textContent=LIVE.live?("Live - checked "+tm(new Date())+". Red = keys out with another company."):LIVE.updated?("Keys out board last updated "+LIVE.updated+". Red = keys out with another company (company shown)."):"Keys out board not available right now.";render();}
 // Key fob / QR scan: page opened as ...?plot=park-375 adds that plot to the ticked list (scans add up)
 (function(){try{const u=new URL(location.href);const p=(u.searchParams.get("plot")||"").toLowerCase().replace(/[^a-z0-9-]/g,"");
-  const m=p.match(/^(park|meadow)-([0-9a-z]+)$/);
+  const m=p.match(/^(park|meadow|plant)-([0-9a-z]+)$/);
   if(m){const k=m[1]+"-"+m[2];sel.add(k);saveSel();site=m[1];
     const known=(PLOTS[m[1]]||[]).some(x=>String(x.p)===m[2]); if(!known){st.extra=st.extra||[];if(!st.extra.some(x=>x.s===m[1]&&String(x.p)===m[2]))st.extra.push({s:m[1],p:m[2]});save();}
-    $("scanNote").textContent="Scanned "+SN[m[1]]+" "+m[2]+". Scan more key fobs to add them, then tap Taking or Returning.";
+    $("scanNote").textContent="Scanned "+lbl(m[1],m[2])+". Scan more key fobs to add them, then tap Taking or Returning.";
     u.searchParams.delete("plot"); history.replaceState(null,"",u.pathname+(u.search||""));}
 }catch(e){}})();
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});}
-showMe(); tradeVis(); render(); loadLive(); setTimeout(flushQueue,1500); setInterval(loadLive,LIVE_URL?30000:120000);
+showMe(); tradeVis(); render(); loadPlant(); loadLive(); setTimeout(flushQueue,1500); setInterval(loadLive,LIVE_URL?30000:120000);
 </script>
 </body>
 </html>
