@@ -259,13 +259,25 @@ function act(kind){
   st.hist.push({at:now.toISOString(),act:kind,plots:label});
   const cut=Date.now()-30*864e5; st.hist=st.hist.filter(r=>new Date(r.at).getTime()>cut);
   sel.clear(); st.basket=[]; save(); render();
-  pending={subj,body:lines.join("\n")};
+  pending={subj,body:lines.join("\n"),action:kind,keys:(keys==="full"?"Full set":"Site key"),time:dt(now)+" "+tm(now),plots:items.map(i=>({s:i.s,p:i.p,keys:(i.keys==="full"?"Full set":"Site key")}))};
   $("shT").textContent=kind==="OUT"?"Keys taken":"Keys returned";
   $("shBody").textContent=pending.subj+"\n\n"+pending.body;
   setLinks(); $("sheet").hidden=false; sendNow(pending);
 }
 // Automatic sending (no email app): posts the log to FormSubmit, which emails it to the site office.
+// LIVE register (Google Sheet web app). Empty = use FormSubmit + keys-out.json only.
+const LIVE_URL="", LIVE_TOKEN="woodlands-d100";
+async function postLive(p){
+  const r=await fetch(LIVE_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body:JSON.stringify({token:LIVE_TOKEN,action:p.action,plots:p.plots||[],keys:p.keys,time:p.time,name:st.me&&st.me.name,company:st.me&&st.me.co,trade:st.me&&st.me.type,subj:p.subj,body:p.body})});
+  const j=await r.json(); if(!j.ok)throw new Error(j.error||"live failed");
+  if(Array.isArray(j.out)){LIVE={updated:"live",live:true,out:j.out};render();} return j;
+}
 async function postLog(p){
+  if(LIVE_URL&&p.plots){ try{ return await postLive(p);}catch(e){ /* fall back to email-only */ } }
+  return postFS(p);
+}
+async function postFS(p){
   const r=await fetch("https://formsubmit.co/ajax/56f0bea2aecb3da67c47844e1a5f7bdf",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},
     body:JSON.stringify({_subject:p.subj,_template:"box",_captcha:"false",message:p.body})});
   const j=await r.json().catch(()=>({})); if(!r.ok||String(j.success)==="false")throw new Error(j.message||("HTTP "+r.status)); return j;
@@ -311,8 +323,8 @@ $("shCopy").onclick=async()=>{if(!pending)return;pressed("shCopy");const t=pendi
   try{await navigator.clipboard.writeText(t);$("shCopy").textContent="Copied ✓";$("tapMsg").textContent="Now open your email, paste it in and send to aparradine@ejt63.co.uk";}
   catch(e){$("shCopy").textContent="Copy blocked - press and hold the text above";}};
 $("shClose").onclick=()=>{$("sheet").hidden=true;pressed("");$("tapMsg").textContent="";$("shCopy").textContent="Copy text";};
-async function loadLive(){try{const r=await fetch("keys-out.json",{cache:"no-store"});if(r.ok){const j=await r.json();if(j&&Array.isArray(j.out))LIVE=j;}}catch(e){}
-  $("liveNote").textContent=LIVE.updated?("Keys out board last updated "+LIVE.updated+". Red = keys out with another company (company shown)."):"Keys out board not available right now.";render();}
+async function loadLive(){try{const r=await fetch(LIVE_URL?(LIVE_URL+"?t="+Date.now()):"keys-out.json",{cache:"no-store"});if(r.ok){const j=await r.json();if(j&&Array.isArray(j.out))LIVE=j;}}catch(e){}
+  $("liveNote").textContent=LIVE.live?("Live - checked "+tm(new Date())+". Red = keys out with another company."):LIVE.updated?("Keys out board last updated "+LIVE.updated+". Red = keys out with another company (company shown)."):"Keys out board not available right now.";render();}
 // Key fob / QR scan: page opened as ...?plot=park-375 adds that plot to the ticked list (scans add up)
 (function(){try{const u=new URL(location.href);const p=(u.searchParams.get("plot")||"").toLowerCase().replace(/[^a-z0-9-]/g,"");
   const m=p.match(/^(park|meadow)-([0-9a-z]+)$/);
@@ -322,7 +334,7 @@ async function loadLive(){try{const r=await fetch("keys-out.json",{cache:"no-sto
     u.searchParams.delete("plot"); history.replaceState(null,"",u.pathname+(u.search||""));}
 }catch(e){}})();
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});}
-showMe(); tradeVis(); render(); loadLive(); setTimeout(flushQueue,1500); setInterval(loadLive,120000);
+showMe(); tradeVis(); render(); loadLive(); setTimeout(flushQueue,1500); setInterval(loadLive,LIVE_URL?30000:120000);
 </script>
 </body>
 </html>
