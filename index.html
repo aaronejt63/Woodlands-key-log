@@ -110,7 +110,7 @@ th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase}
     <button role="tab" data-s="park" aria-selected="true">Woodlands Park</button>
     <button role="tab" data-s="meadow" aria-selected="false">Woodlands Meadow</button>
   </div>
-  <p class="hint">Tap a plot to tick it. Orange = keys you have out. Red = out with another trade.</p>
+  <p class="hint">Tap a plot to tick it. Orange = keys you have out. Red = out with another company.</p>
   <p class="live" id="liveNote">Checking which keys are out…</p>
   <p class="tapmsg" id="scanNote" style="text-align:left"></p>
   <div class="grid" id="grid"></div>
@@ -209,7 +209,8 @@ function render(){
     const lv=!o2&&LIVE.out.find(x=>x.s===site&&String(x.p)===String(o.p));
     if(o2)b.classList.add("out"); else if(lv)b.classList.add("taken"); if(sel.has(k))b.classList.add("sel");
     const n=document.createElement("span");n.className="n";n.textContent=o.p;
-    const s=document.createElement("span");s.className="s";s.textContent=o2?("You · "+tm(new Date(o2.at))):lv?("Out · "+lv.trade):(o.t||"");
+    const s=document.createElement("span");s.className="s";s.textContent=o2?("You · "+tm(new Date(o2.at))):lv?("OUT · "+(lv.co||lv.trade)):(o.t||"");
+    if(lv&&!o2)b.title="Keys out with "+(lv.co||lv.trade)+(lv.since?" since "+lv.since:"");
     b.append(n,s); b.onclick=()=>{sel.has(k)?sel.delete(k):sel.add(k);saveSel();render();};
     b.setAttribute("aria-pressed",sel.has(k)); g.append(b);
   });
@@ -311,7 +312,7 @@ $("shCopy").onclick=async()=>{if(!pending)return;pressed("shCopy");const t=pendi
   catch(e){$("shCopy").textContent="Copy blocked - press and hold the text above";}};
 $("shClose").onclick=()=>{$("sheet").hidden=true;pressed("");$("tapMsg").textContent="";$("shCopy").textContent="Copy text";};
 async function loadLive(){try{const r=await fetch("keys-out.json",{cache:"no-store"});if(r.ok){const j=await r.json();if(j&&Array.isArray(j.out))LIVE=j;}}catch(e){}
-  $("liveNote").textContent=LIVE.updated?("Keys out board last updated "+LIVE.updated+". Red = out with someone else (trade shown)."):"Keys out board not available right now.";render();}
+  $("liveNote").textContent=LIVE.updated?("Keys out board last updated "+LIVE.updated+". Red = keys out with another company (company shown)."):"Keys out board not available right now.";render();}
 // Key fob / QR scan: page opened as ...?plot=park-375 adds that plot to the ticked list (scans add up)
 (function(){try{const u=new URL(location.href);const p=(u.searchParams.get("plot")||"").toLowerCase().replace(/[^a-z0-9-]/g,"");
   const m=p.match(/^(park|meadow)-([0-9a-z]+)$/);
