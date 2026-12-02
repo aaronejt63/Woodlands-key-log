@@ -265,7 +265,7 @@ function act(kind){
 }
 // Automatic sending (no email app): posts the log to FormSubmit, which emails it to the site office.
 async function postLog(p){
-  const r=await fetch("https://formsubmit.co/ajax/"+TO,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},
+  const r=await fetch("https://formsubmit.co/ajax/56f0bea2aecb3da67c47844e1a5f7bdf",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},
     body:JSON.stringify({_subject:p.subj,_template:"box",_captcha:"false",message:p.body})});
   const j=await r.json().catch(()=>({})); if(!r.ok||String(j.success)==="false")throw new Error(j.message||("HTTP "+r.status)); return j;
 }
