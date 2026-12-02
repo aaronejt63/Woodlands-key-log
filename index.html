@@ -187,6 +187,8 @@ const tm=d=>pad(d.getHours())+":"+pad(d.getMinutes());
 const SN={park:"Park",meadow:"Meadow"};
 function dur(ms){const m=Math.max(0,Math.round(ms/60000));return m<60?m+" min":Math.floor(m/60)+" h "+pad(m%60)+" min";}
 function key(s,p){return s+"-"+p;}
+function ukDate(s){const m=String(s||"").match(/(\d\d)\/(\d\d)\/(\d\d) (\d\d):(\d\d)/);return m?new Date(2000+ +m[3],m[2]-1,+m[1],+m[4],+m[5]):null;}
+function returnedAfter(k,since){const b=st.back&&st.back[k];if(!b)return false;const s=ukDate(since);return !s||new Date(b)>=s;}
 
 function showMe(){
   const me=st.me;
@@ -206,7 +208,8 @@ function render(){
   list.forEach(o=>{
     const k=key(site,o.p), b=document.createElement("button"); b.type="button"; b.className="plot";
     const o2=st.out[k];
-    const lv=!o2&&LIVE.out.find(x=>x.s===site&&String(x.p)===String(o.p));
+    const lv0=!o2&&(LIVE.out||[]).find(x=>x.s===site&&String(x.p)===String(o.p));
+    const lv=lv0&&!returnedAfter(k,lv0.since)?lv0:null;
     if(o2)b.classList.add("out"); else if(lv)b.classList.add("taken"); if(sel.has(k))b.classList.add("sel");
     const n=document.createElement("span");n.className="n";n.textContent=o.p;
     const s=document.createElement("span");s.className="s";s.textContent=o2?("You · "+tm(new Date(o2.at))):lv?("OUT · "+(lv.co||lv.trade)):(o.t||"");
@@ -255,7 +258,8 @@ function act(kind){
     lines.push(l);});
   lines.push("","Sent from the EJT Woodlands Key Log ("+VER+")");
   const subj="KEY LOG - "+st.me.name+(st.me.co?" ("+st.me.co+")":"")+" - "+(kind==="OUT"?"OUT ":"BACK ")+items.map(i=>i.p).join(", ")+" - "+dt(now)+" "+tm(now);
-  items.forEach(i=>{if(kind==="OUT")st.out[i.k]={at:now.toISOString(),keys};else delete st.out[i.k];});
+  st.back=st.back||{}; items.forEach(i=>{if(kind==="OUT"){st.out[i.k]={at:now.toISOString(),keys};delete st.back[i.k];}else{delete st.out[i.k];st.back[i.k]=now.toISOString();}});
+  if(kind==="BACK"){LIVE.out=(LIVE.out||[]).filter(x=>!items.some(i=>i.s===x.s&&String(i.p)===String(x.p)));}
   st.hist.push({at:now.toISOString(),act:kind,plots:label});
   const cut=Date.now()-30*864e5; st.hist=st.hist.filter(r=>new Date(r.at).getTime()>cut);
   sel.clear(); st.basket=[]; save(); render();
