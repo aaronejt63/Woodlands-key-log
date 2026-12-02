@@ -88,11 +88,12 @@ th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase}
   <section class="card" id="setup" hidden>
     <h2 style="font-size:20px">Your details</h2>
     <p class="hint">Only needed once. These go on every key log email.</p>
-    <label for="nm">Your name</label><input type="text" id="nm" autocomplete="name">
+    <label for="nm">Your full name (first name and surname)</label><input type="text" id="nm" autocomplete="name">
     <label for="coSel">Company</label><select id="coSel"></select>
     <input type="text" id="co" placeholder="Type your company name" hidden style="margin-top:8px">
     <label for="ty">Your trade (other people only see this, not your name)</label>
     <select id="ty"></select>
+    <p class="tapmsg" id="nmErr" style="color:#ff9b9b;text-align:left"></p>
     <div style="margin-top:12px"><button class="btn go" id="saveMe" style="width:100%">Save</button></div>
   </section>
 
@@ -116,7 +117,8 @@ th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase}
   </section>
 
   <section class="card">
-    <h2 style="font-size:20px">Today on this phone</h2>
+    <h2 style="font-size:20px">My key report</h2>
+    <div class="tabs" style="margin:8px 0" id="repTabs"><button data-r="today" aria-selected="true" style="--tc:var(--g2)">Today</button><button data-r="30" aria-selected="false" style="--tc:var(--g2)">Last 30 days</button></div>
     <div id="hist"></div>
   </section>
 
@@ -182,7 +184,7 @@ function showMe(){
   if(me){$("whoName").textContent=me.name;$("whoCo").textContent=[me.co,me.type].filter(Boolean).join(" · ");}
   else{const m=st.lastMe||DEF;$("nm").value=m.name;if(COMPANIES.includes(m.co)){$("coSel").value=m.co;$("co").hidden=true;}else if(m.co){$("coSel").value="Other - type it";$("co").value=m.co;$("co").hidden=false;}else{$("coSel").value="EJT Group";$("co").hidden=true;}$("ty").value=TRADES.includes(m.type)?m.type:"Management";}
 }
-$("saveMe").onclick=()=>{const n=$("nm").value.trim(),c=$("coSel").value==="Other - type it"?$("co").value.trim():$("coSel").value;if(!n){$("nm").focus();return;}st.me={name:n,co:c,type:$("ty").value};save();showMe();};
+$("saveMe").onclick=()=>{const n=$("nm").value.trim(),c=$("coSel").value==="Other - type it"?$("co").value.trim():$("coSel").value;if(n.split(/\s+/).filter(w=>w.length>1).length<2){$("nmErr").textContent="Please enter your first name and surname - keys can't be signed out without a name.";$("nm").focus();return;}if(!c){$("nmErr").textContent="Please type your company name.";$("co").focus();return;}$("nmErr").textContent="";st.me={name:n,co:c,type:$("ty").value};save();showMe();};
 $("editMe").onclick=()=>{st.lastMe=st.me;st.me=null;showMe();$("nm").focus();};
 
 function render(){
@@ -214,19 +216,21 @@ document.querySelectorAll(".tabs button").forEach(t=>t.onclick=()=>{site=t.datas
 $("clrBtn").onclick=()=>{sel.clear();saveSel();$("scanNote").textContent="";render();};
 $("addBtn").onclick=()=>{const v=$("extra").value.trim().replace(/[^0-9A-Za-z]/g,"");if(!v)return;st.extra=st.extra||[];if(!st.extra.some(x=>x.s===site&&String(x.p)===v))st.extra.push({s:site,p:v});save();sel.add(key(site,v));saveSel();$("extra").value="";render();};
 
+let REP="today";
+document.querySelectorAll("#repTabs button").forEach(b=>b.onclick=()=>{REP=b.dataset.r;document.querySelectorAll("#repTabs button").forEach(x=>x.setAttribute("aria-selected",x===b));renderHist();});
 function renderHist(){
   const h=$("hist"), today=dt(new Date()); h.textContent="";
-  const rows=st.hist.filter(r=>dt(new Date(r.at))===today);
-  if(!rows.length){const p=document.createElement("p");p.className="empty";p.textContent="Nothing yet today.";h.append(p);return;}
+  const rows=REP==="today"?st.hist.filter(r=>dt(new Date(r.at))===today):st.hist.slice();
+  if(!rows.length){const p=document.createElement("p");p.className="empty";p.textContent=REP==="today"?"Nothing yet today.":"Nothing in the last 30 days.";h.append(p);return;}
   const t=document.createElement("table");t.innerHTML="<thead><tr><th>Time</th><th></th><th>Plots</th></tr></thead>";
   const tb=document.createElement("tbody");
-  rows.slice().reverse().forEach(r=>{const tr=document.createElement("tr");[tm(new Date(r.at)),r.act==="OUT"?"Taken":"Returned",r.plots.join(", ")].forEach(x=>{const td=document.createElement("td");td.textContent=x;tr.append(td);});tb.append(tr);});
+  rows.slice().reverse().forEach(r=>{const tr=document.createElement("tr");[(REP==="today"?"":dt(new Date(r.at))+" ")+tm(new Date(r.at)),r.act==="OUT"?"Taken":"Returned",r.plots.join(", ")].forEach(x=>{const td=document.createElement("td");td.textContent=x;tr.append(td);});tb.append(tr);});
   t.append(tb);h.append(t);
 }
 
 let pending=null;
 function act(kind){
-  if(!st.me){$("setup").hidden=false;$("nm").focus();window.scrollTo(0,0);return;}
+  if(!st.me||!st.me.name||st.me.name.split(/\s+/).length<2){st.me=null;showMe();$("nmErr").textContent="Enter your name first - keys can't be taken or returned without a name.";$("nm").focus();window.scrollTo(0,0);return;}
   const now=new Date(), keys=document.querySelector("input[name=k]:checked").value;
   const items=[...sel].sort().map(k=>{const [s,p]=k.split("-");const o=st.out[k];return {s,p,k,outAt:o?o.at:null,keys:o?o.keys:keys};});
   const label=items.map(i=>SN[i.s]+" "+i.p);
@@ -286,6 +290,7 @@ async function loadLive(){try{const r=await fetch("keys-out.json",{cache:"no-sto
     $("scanNote").textContent="Scanned "+SN[m[1]]+" "+m[2]+". Scan more key fobs to add them, then tap Taking or Returning.";
     u.searchParams.delete("plot"); history.replaceState(null,"",u.pathname+(u.search||""));}
 }catch(e){}})();
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});}
 showMe(); render(); loadLive(); setInterval(loadLive,120000);
 </script>
 </body>
