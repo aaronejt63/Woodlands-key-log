@@ -70,6 +70,8 @@ body.meadow .plot .n{color:#cfdcc4}
 .dock .in{max-width:640px;margin:0 auto;display:grid;gap:8px}
 .dock .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .dock .sum{font-size:14px;color:var(--muted);text-align:center;min-height:20px}
+.dock .block{background:#3d1a1d;border:1px solid #ff6b6b;color:#ffd6d6;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.35}
+.dock .block b{color:#fff}
 .keys{display:flex;gap:6px;justify-content:center;font-size:14px}
 .keys label{margin:0;display:flex;align-items:center;gap:5px;color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:20px;padding:4px 10px}
 table{width:100%;border-collapse:collapse;font-size:14px}
@@ -134,6 +136,7 @@ th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase}
 <div class="dock">
   <div class="in">
     <div class="sum" id="sum">Nothing ticked</div>
+    <div class="block" id="blockMsg" role="alert" hidden></div>
     <div class="keys"><label><input type="radio" name="k" value="site" checked> Site key</label><label><input type="radio" name="k" value="full"> Full set</label></div>
     <button class="link" id="clrBtn" hidden style="justify-self:center;padding:0">Clear ticked plots</button>
     <div class="row"><button class="btn out" id="outBtn" disabled>Taking keys</button><button class="btn back" id="backBtn" disabled>Returning keys</button></div>
@@ -163,7 +166,7 @@ th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase}
 </div>
 
 <script>
-const TO="aparradine@ejt63.co.uk", WA="447803187623", VER="v2 02/12/26 plant keys";
+const TO="aparradine@ejt63.co.uk", WA="447803187623", VER="v3 03/12/26 key already out block";
 const PLOTS={"park": [{"p": 352, "t": "Reserved"}, {"p": 357, "t": ""}, {"p": 359, "t": ""}, {"p": 360, "t": "Show home"}, {"p": 373, "t": ""}, {"p": 374, "t": ""}, {"p": 375, "t": ""}, {"p": 376, "t": ""}, {"p": 377, "t": ""}, {"p": 378, "t": ""}, {"p": 380, "t": ""}, {"p": 382, "t": ""}, {"p": 383, "t": ""}, {"p": 384, "t": ""}, {"p": 388, "t": ""}, {"p": 390, "t": ""}, {"p": 392, "t": ""}, {"p": 396, "t": ""}, {"p": 399, "t": ""}, {"p": 402, "t": ""}, {"p": 403, "t": ""}, {"p": 404, "t": ""}, {"p": 407, "t": ""}, {"p": 408, "t": ""}, {"p": 409, "t": ""}, {"p": 410, "t": ""}, {"p": 411, "t": ""}, {"p": 412, "t": ""}, {"p": 413, "t": ""}, {"p": 414, "t": ""}, {"p": 29, "t": "Exchanged"}, {"p": 7, "t": "Show home"}, {"p": 303, "t": "Shell"}, {"p": 304, "t": "Shell"}, {"p": 305, "t": "Build"}, {"p": 306, "t": "Build"}, {"p": 361, "t": "Build"}, {"p": 365, "t": "Build"}, {"p": 366, "t": "Build"}, {"p": 368, "t": "Build"}, {"p": 369, "t": "Build"}, {"p": 370, "t": "Build"}, {"p": 371, "t": "Build"}, {"p": 372, "t": "Build"}, {"p": 367, "t": ""}, {"p": 6, "t": "Reserved"}], "meadow": [{"p": 1, "t": ""}, {"p": 2, "t": "Show home"}, {"p": 3, "t": ""}, {"p": 4, "t": ""}, {"p": 5, "t": ""}, {"p": 6, "t": "Shell"}, {"p": 7, "t": "Shell"}, {"p": 8, "t": "Shell"}, {"p": 98, "t": ""}, {"p": 100, "t": ""}, {"p": 102, "t": ""}, {"p": 103, "t": ""}, {"p": 105, "t": ""}, {"p": 106, "t": ""}, {"p": 114, "t": "Show home"}, {"p": 116, "t": ""}, {"p": 117, "t": ""}]};
 const DEF={name:"",co:"",type:"Management"};
 const TRADES=["Management","Site team","House checks (WDC)","Sales","Cleaner","Carpenter","Plumber","Electrician","Bricklayer","Plasterer","Painter","Groundworker","Roofer","Tiler","Kitchen fitter","Other trade"];
@@ -236,6 +239,7 @@ function render(){
   const mine=n&&[...sel].every(k=>st.out[k]), none=n&&[...sel].every(k=>!st.out[k]);
   $("outBtn").classList.toggle("suggest",!!none); $("backBtn").classList.toggle("suggest",!!mine);
   $("clrBtn").hidden=!n;
+  if(!$("blockMsg").hidden)showBlock(outConflicts());
   renderHist();
 }
 document.querySelectorAll(".tabs button").forEach(t=>t.onclick=()=>{site=t.dataset.s;render();});
@@ -310,7 +314,29 @@ async function flushQueue(){ if(!st.queue||!st.queue.length)return; const left=[
   for(const q of st.queue){ try{await postLog(q);}catch(e){left.push(q);} } st.queue=left; save();
   if(!left.length){ const n=$("scanNote"); if(n) n.textContent="Saved key logs have now been sent ✓"; } }
 window.addEventListener("online",flushQueue);
-$("outBtn").onclick=()=>act("OUT");
+// Block taking keys that are already out (with someone else, or already with you).
+function outConflicts(){
+  return [...sel].map(k=>{const [s,p]=k.split("-");
+    if(st.out[k])return {k,s,p,who:"you",since:tm(new Date(st.out[k].at))};
+    const lv=(LIVE.out||[]).find(x=>x.s===s&&String(x.p)===String(p));
+    if(lv&&!returnedAfter(k,lv.since))return {k,s,p,who:lv.co||lv.trade||"another company",since:lv.since||""};
+    return null;}).filter(Boolean);
+}
+function showBlock(c){const m=$("blockMsg");
+  if(!c.length){m.hidden=true;m.textContent="";return;}
+  m.innerHTML="<b>Can't log out - key already out.</b><br>"+c.map(x=>{const t=lbl(x.s,x.p);
+    return x.who==="you"?t+": you already have this one out (since "+x.since+")."
+      :t+": out with "+String(x.who).replace(/[<>&]/g,"")+(x.since?" since "+x.since:"")+". It must be returned first.";}).join("<br>")
+    +"<br>Untick "+(c.length>1?"these":"it")+" to carry on, or ring the site office.";
+  m.hidden=false;}
+$("outBtn").onclick=async()=>{
+  const b=$("outBtn"); b.disabled=true; const was=b.textContent; b.textContent="Checking…";
+  if(LIVE_URL&&navigator.onLine!==false){try{const j=await Promise.race([getJ(LIVE_URL+"?t="+Date.now()),new Promise((_,r)=>setTimeout(()=>r(0),6000))]);LIVE=j;}catch(e){}}
+  b.textContent=was; render();
+  const c=outConflicts(); showBlock(c);
+  if(c.length)return;
+  act("OUT");
+};
 $("backBtn").onclick=()=>act("BACK");
 function setLinks(){const t=pending.subj+"\n\n"+pending.body;$("shSend").href="mailto:"+TO+"?subject="+encodeURIComponent(pending.subj)+"&body="+encodeURIComponent(pending.body);const q="to="+encodeURIComponent(TO)+"&subject="+encodeURIComponent(pending.subj)+"&body="+encodeURIComponent(pending.body);
   const e=encodeURIComponent, su=e(pending.subj), bo=e(pending.body), to=e(TO);
