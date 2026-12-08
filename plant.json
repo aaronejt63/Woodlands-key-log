@@ -1,4 +1,4 @@
-{"updated":"02/12/26 20:10","source":"Enterpriser - Plant on Site, D100","items":[
+{"updated":"08/12/26 07:00","source":"Enterpriser - Plant on Site, D100","items":[
 {"p":1487,"n":"D19","t":"3t Dumper","o":"Hired - Turner"},
 {"p":532,"n":"EJT-12","t":"3t Dumper","o":"EJT owned"},
 {"p":1485,"n":"JCB 8026","t":"3t Excavator","o":"Hired - SRB"},
@@ -7,7 +7,7 @@
 {"p":1479,"n":"RV23 FEG","t":"9.5m Telehandler","o":"Wickford"},
 {"p":1436,"n":"RV23 FEF","t":"9.5m Telehandler","o":"Wickford"},
 {"p":1471,"n":"RV70 DMO","t":"3m Telehandler","o":"Wickford"},
-{"p":"jd1","n":"John Deere","t":"Tractor","o":"Wickford","manual":true},
+{"p":1505,"n":"OY16 AXM","t":"Tractor","o":"Wickford"},
 {"p":1478,"n":"WDC-1","t":"Forklift","o":"Wickford"},
 {"p":1462,"n":"WDC-5","t":"Manitou forklift","o":"Wickford"},
 {"p":1473,"n":"WDC-6","t":"Manitou forklift","o":"Wickford"},
