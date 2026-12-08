@@ -58,6 +58,7 @@ body.meadow .plot .n{color:#cfdcc4}
 .plot.tc.back .n,.plot.tc.back .s{color:var(--fg)!important}
 .plot.tc.late{box-shadow:0 0 0 3px #ff4d4d}
 .plot.tc.late .s{color:#a30000!important;font-weight:800;opacity:1}
+.plot.tc.late .s{white-space:pre-line;line-height:1.25}
 .legend{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:12px;color:var(--muted);margin:2px 0 0}
 .legend span{display:inline-flex;align-items:center;gap:4px}
 .legend i{width:12px;height:12px;border-radius:3px;display:inline-block;border:1px solid rgba(255,255,255,.25)}
@@ -211,7 +212,7 @@ function kl(k){return k==="full"?"Full set":k==="plant"?"Plant key":"Site key";}
 async function loadPlant(){try{const r=await fetch("plant.json",{cache:"no-store"});const j=await r.json();if(j&&Array.isArray(j.items)){PLANT=j.items;PLOTS.plant=j.items.map(x=>({p:x.p,t:x.t}));render();}}catch(e){}}
 function dur(ms){const m=Math.max(0,Math.round(ms/60000));return m<60?m+" min":Math.floor(m/60)+" h "+pad(m%60)+" min";}
 function key(s,p){return s+"-"+p;}
-function ukDate(s){const m=String(s||"").match(/(\d\d)\/(\d\d)\/(\d\d) (\d\d):(\d\d)/);return m?new Date(2000+ +m[3],m[2]-1,+m[1],+m[4],+m[5]):null;}
+function ukDate(s){if(s instanceof Date)return isNaN(s)?null:s;const v=String(s||"").trim();if(!v)return null;const m=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})[ T,]+(\d{1,2}):(\d\d)/);if(m){const y=+m[3];return new Date(y<100?2000+y:y,m[2]-1,+m[1],+m[4],+m[5]);}if(/^\d{4}-\d\d-\d\d/.test(v)){const d=new Date(v);return isNaN(d)?null:d;}return null;}
 function returnedAfter(k,since){const b=st.back&&st.back[k];if(!b)return false;const s=ukDate(since);return !s||new Date(b)>=s;}
 
 function showMe(){
@@ -231,6 +232,7 @@ function tcol(trade,co){return JB[tradeKey(trade,co)][1];}
 function shade(h,f){const n=parseInt(h.slice(1),16);const c=[n>>16,(n>>8)&255,n&255].map(v=>Math.round(v*f));return "rgb("+c.join(",")+")";}
 function wash(h){const n=parseInt(h.slice(1),16);return "rgba("+[n>>16,(n>>8)&255,n&255].join(",")+",.22)";}
 function shortCo(c){c=String(c||"").trim();const ab=c.match(/\(([A-Z]{2,6})\)/);if(ab)return ab[1];c=c.replace(/\s*\(.*\)\s*/g," ").replace(/\b(Ltd|Limited|Company|Contracts?|Installations)\b/gi,"").trim();return c.split(/\s+/).slice(0,2).join(" ")||"Trade";}
+function overdueTxt(at,t){if(!at)return "OVERDUE";const h=(Date.now()-at.getTime())/36e5;const old=h>=24||at.toDateString()!==new Date().toDateString();if(!old)return "OVERDUE · out "+t;const d=Math.floor(h/24);return "OVERDUE"+(d>=1?" · "+d+(d===1?" day":" days"):"")+"\nout "+dt(at)+" "+t;}
 function isLate(since){const d=since instanceof Date?since:ukDate(since);if(!d)return false;const now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());return d<t0||now.getHours()>=17;}
 function backToday(k,s,p){const today=new Date().toDateString();
   const mine=st.back&&st.back[k]&&new Date(st.back[k]).toDateString()===today?{at:new Date(st.back[k]),co:st.me&&st.me.co,trade:st.me&&st.me.type}:null;
@@ -263,8 +265,8 @@ function render(){
       const n=document.createElement("span");n.className="n";n.textContent=shortCo(who.co||who.trade);
       const s=document.createElement("span");s.className="s";
       const t=who.at?tm(who.at):""; const late=!bk&&isLate(who.at);
-      s.textContent=bk?("Back "+tm(bk.at)):late?("OVERDUE · out "+(who.at&&who.at.toDateString()!==new Date().toDateString()?dt(who.at)+" ":"")+t):((o2?"You · ":"Out ")+t);
-      b.title=bk?("Returned "+tm(bk.at)+" by "+(who.co||who.trade)):("Keys out with "+(who.co||who.trade)+(lv&&lv.since?" since "+lv.since:""));
+      s.textContent=bk?("Back "+tm(bk.at)):late?overdueTxt(who.at,t):((o2?"You · ":"Out ")+t);
+      b.title=bk?("Returned "+tm(bk.at)+" by "+(who.co||who.trade)):("Keys out with "+(who.co||who.trade)+(who.at?" since "+dt(who.at)+" "+tm(who.at):""));
       b.append(pn,n,s);
     } else {
       const n=document.createElement("span");n.className="n";n.textContent=pi?pi.n:o.p;
