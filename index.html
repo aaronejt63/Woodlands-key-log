@@ -234,13 +234,15 @@ function wash(h){const n=parseInt(h.slice(1),16);return "rgba("+[n>>16,(n>>8)&25
 function shortCo(c){c=String(c||"").trim();const ab=c.match(/\(([A-Z]{2,6})\)/);if(ab)return ab[1];c=c.replace(/\s*\(.*\)\s*/g," ").replace(/\b(Ltd|Limited|Company|Contracts?|Installations)\b/gi,"").trim();return c.split(/\s+/).slice(0,2).join(" ")||"Trade";}
 function overdueTxt(at,t){if(!at)return "OVERDUE";const h=(Date.now()-at.getTime())/36e5;const old=h>=24||at.toDateString()!==new Date().toDateString();if(!old)return "OVERDUE · out "+t;const d=Math.floor(h/24);return "OVERDUE"+(d>=1?" · "+d+(d===1?" day":" days"):"")+"\nout "+dt(at)+" "+t;}
 function isLate(since){const d=since instanceof Date?since:ukDate(since);if(!d)return false;const now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());return d<t0||now.getHours()>=17;}
-function backToday(k,s,p){const today=new Date().toDateString();
-  const mine=st.back&&st.back[k]&&new Date(st.back[k]).toDateString()===today?{at:new Date(st.back[k]),co:st.me&&st.me.co,trade:st.me&&st.me.type}:null;
-  const lb=(LIVE.back||[]).filter(x=>x.s===s&&String(x.p)===String(p)).map(x=>({at:ukDate(x.at||x.back||x.since),co:x.co,trade:x.trade})).filter(x=>x.at&&x.at.toDateString()===today).sort((a,b)=>b.at-a.at)[0]||null;
+const BACK_SHOW_MS=30*60*1000; // returned tiles show dotted "Back" for 30 mins, then go plain
+function recentBack(d){return d&&!isNaN(d)&&(Date.now()-d.getTime())<BACK_SHOW_MS;}
+function backToday(k,s,p){
+  const mine=st.back&&st.back[k]&&recentBack(new Date(st.back[k]))?{at:new Date(st.back[k]),co:st.me&&st.me.co,trade:st.me&&st.me.type}:null;
+  const lb=(LIVE.back||[]).filter(x=>x.s===s&&String(x.p)===String(p)).map(x=>({at:ukDate(x.at||x.back||x.since),co:x.co,trade:x.trade})).filter(x=>recentBack(x.at)).sort((a,b)=>b.at-a.at)[0]||null;
   if(mine&&lb)return mine.at>lb.at?mine:lb; return mine||lb;}
 function renderLegend(){const L=$("legend");if(!L)return;L.textContent="";
   ["carpentry","plumbing","electrical","brickwork","plastering","decorating","kitchens","windows","sealants","groundworks","roofing","scaffold","insulation","cleaning","other"].forEach(k=>{const sp=document.createElement("span");const i=document.createElement("i");i.style.background=JB[k][1];sp.append(i,document.createTextNode(JB[k][0]));L.append(sp);});
-  const b=document.createElement("span");b.textContent="Pale dashed = returned today · Red ring = still out after 5pm";L.append(b);}
+  const b=document.createElement("span");b.textContent="Dotted = returned in the last 30 mins · Red ring = still out after 5pm";L.append(b);}
 
 function render(){
   const g=$("grid"); g.textContent="";
@@ -423,7 +425,7 @@ async function loadLive(){try{LIVE=await getJ(LIVE_URL?(LIVE_URL+"?t="+Date.now(
     u.searchParams.delete("plot"); history.replaceState(null,"",u.pathname+(u.search||""));}
 }catch(e){}})();
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});}
-showMe(); tradeVis(); render(); loadPlant(); loadLive(); setTimeout(flushQueue,1500); setInterval(loadLive,LIVE_URL?30000:120000);
+showMe(); tradeVis(); render(); loadPlant(); loadLive(); setTimeout(flushQueue,1500); setInterval(loadLive,LIVE_URL?30000:120000); setInterval(render,60000);
 </script>
 </body>
 </html>
