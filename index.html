@@ -197,6 +197,9 @@ const LS="ejtKeyLog.v1";
 let st={me:null,out:{},hist:[]};
 try{const s=JSON.parse(localStorage.getItem(LS)||"null"); if(s) st=Object.assign(st,s);}catch(e){}
 function save(){try{localStorage.setItem(LS,JSON.stringify(st));}catch(e){}}
+// Known key holders saved under the wrong company - corrected on their phone next time the page opens (Dan 10/12/26)
+const FIXCO={"andrei chelariu":{co:"KD Waller (painting)",type:"Painter"}};
+["me","lastMe"].forEach(f=>{const m=st[f];const fx=m&&FIXCO[String(m.name||"").trim().toLowerCase().replace(/\s+/g," ")];if(fx){m.co=fx.co;m.type=fx.type;}});save();
 let site="park", sel=new Set(st.basket||[]);
 function saveSel(){st.basket=[...sel];save();}
 const $=id=>document.getElementById(id);
@@ -221,7 +224,7 @@ function showMe(){
   if(me){$("whoName").textContent=me.name;$("whoCo").textContent=[me.co,me.type].filter(Boolean).join(" · ");}
   else{const m=st.lastMe||DEF;$("nm").value=m.name;if(COMPANIES.includes(m.co)){$("coSel").value=m.co;$("co").hidden=true;}else if(m.co){$("coSel").value="Other - type it";$("co").value=m.co;$("co").hidden=false;}else{$("coSel").value="EJT Group";$("co").hidden=true;}$("ty").value=TRADES.includes(m.type)?m.type:"Management";}
 }
-$("saveMe").onclick=()=>{const n=$("nm").value.trim(),c=$("coSel").value==="Other - type it"?$("co").value.trim():$("coSel").value;if(n.split(/\s+/).filter(w=>w.length>1).length<2){$("nmErr").textContent="Please enter your first name and surname - keys can't be signed out without a name.";$("nm").focus();return;}if(!c){$("nmErr").textContent="Please type your company name.";$("co").focus();return;}$("nmErr").textContent="";st.me={name:n,co:c,type:COTRADE[c]||$("ty").value};save();showMe();};
+$("saveMe").onclick=()=>{const n=$("nm").value.trim(),c=$("coSel").value==="Other - type it"?$("co").value.trim():$("coSel").value;if(n.split(/\s+/).filter(w=>w.length>1).length<2){$("nmErr").textContent="Please enter your first name and surname - keys can't be signed out without a name.";$("nm").focus();return;}if(!c){$("nmErr").textContent="Please type your company name.";$("co").focus();return;}$("nmErr").textContent="";st.me={name:n,co:c,type:COTRADE[c]||$("ty").value};{const fx=FIXCO[n.toLowerCase().replace(/\s+/g," ")];if(fx){st.me.co=fx.co;st.me.type=fx.type;}}save();showMe();};
 $("editMe").onclick=()=>{st.lastMe=st.me;st.me=null;showMe();tradeVis();$("nm").focus();};
 
 // ---- Trade colours (copied from the EJT Job Board sticky notes, 03.12.26 - keep in step with it) ----
