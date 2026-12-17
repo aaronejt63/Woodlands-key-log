@@ -96,6 +96,29 @@ th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase}
 .sheet pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px;margin:0;max-height:40vh;overflow:auto}
 [hidden]{display:none!important}
 .foot{color:var(--muted);font-size:12px;text-align:center}
+/* 17.12.26 missing keys box */
+.mbox{border:2px solid var(--out)}
+.mtag,.mtag2{display:inline-block;background:var(--out);color:var(--on-accent);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;justify-self:start}
+.mtag2{background:var(--sel)}
+.mh{font-size:22px;margin:0}
+.mrow{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:6px}
+.mrow.mdone{border-color:var(--g1);background:#0f2a22}.mrow.mbad{border-color:#ff6b6b;background:#3d1a1d}
+.mpn{font-family:var(--display);font-size:20px;font-weight:700}
+.mmu{color:var(--muted);font-size:13px;font-family:var(--body);font-weight:400}
+.mres{font-size:14px}.mres.ok{color:#7ff0b4}
+.mbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.mb{border:0;border-radius:8px;padding:10px 4px;font-family:var(--display);font-size:17px;font-weight:700;text-transform:uppercase;cursor:pointer}
+.mb.g{background:var(--g1);color:var(--on-accent)}.mb.s{background:var(--g2);color:var(--on-accent)}.mb.r{background:#ff6b6b;color:var(--on-accent)}
+.mb.n{background:var(--bg);color:var(--fg);border:1px solid var(--line)}.mb.wide{width:100%}.mb.big{font-size:19px;padding:12px}
+.mlab{font-size:13px;color:var(--muted)}
+.mch{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:16px;padding:6px 11px;margin:0 6px 6px 0;font-size:14px;cursor:pointer}
+.mch.on{background:var(--g1);color:var(--on-accent);border-color:var(--g1)}
+.mrow textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;color:inherit}
+.merr{color:#ff9b9b;font-size:13px;margin:0;min-height:0}
+.msep{height:1px;background:var(--line);margin:4px 0}
+.mc{text-align:center;margin:0}
+.plot .mis{display:block;margin-top:3px;font-size:10px;font-weight:800;letter-spacing:.5px;color:#fff;background:#d92d2d;border-radius:4px;padding:1px 4px}
+.plot.missing{box-shadow:0 0 0 3px #d92d2d}
 </style>
 </head>
 <body>
@@ -153,10 +176,12 @@ th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase}
     <div class="block" id="blockMsg" role="alert" hidden></div>
     <div class="keys"><label><input type="radio" name="k" value="site" checked> Site key</label><label><input type="radio" name="k" value="full"> Full set</label></div>
     <button class="link" id="clrBtn" hidden style="justify-self:center;padding:0">Clear ticked plots</button>
+    <button class="link" id="misBtn" hidden style="justify-self:center;padding:0;color:#ff9b9b">Report ticked key missing</button>
     <div class="row"><button class="btn out" id="outBtn" disabled>Taking keys</button><button class="btn back" id="backBtn" disabled>Returning keys</button></div>
   </div>
 </div>
 
+<div class="sheet" id="mSheet" hidden><div class="box mbox" id="mBox" role="dialog" aria-label="Missing keys"></div></div>
 <div class="sheet" id="sheet" hidden>
   <div class="box">
     <h2 style="font-size:22px" id="shT">Send to Aaron</h2>
@@ -180,7 +205,7 @@ th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase}
 </div>
 
 <script>
-const TO="aparradine@ejt63.co.uk", WA="447803187623", VER="v4 03/12/26 trade colours";
+const TO="aparradine@ejt63.co.uk", WA="447803187623", VER="v5 17/12/26 missing keys";
 const PLOTS={"park": [{"p": 352, "t": "Reserved"}, {"p": 357, "t": ""}, {"p": 359, "t": ""}, {"p": 360, "t": "Show home"}, {"p": 373, "t": ""}, {"p": 374, "t": ""}, {"p": 375, "t": ""}, {"p": 376, "t": ""}, {"p": 377, "t": ""}, {"p": 378, "t": ""}, {"p": 380, "t": ""}, {"p": 382, "t": ""}, {"p": 383, "t": ""}, {"p": 384, "t": ""}, {"p": 388, "t": ""}, {"p": 390, "t": ""}, {"p": 392, "t": ""}, {"p": 396, "t": ""}, {"p": 399, "t": ""}, {"p": 402, "t": ""}, {"p": 403, "t": ""}, {"p": 404, "t": ""}, {"p": 407, "t": ""}, {"p": 408, "t": ""}, {"p": 409, "t": ""}, {"p": 410, "t": ""}, {"p": 411, "t": ""}, {"p": 412, "t": ""}, {"p": 413, "t": ""}, {"p": 414, "t": ""}, {"p": 7, "t": "Show home"}, {"p": 303, "t": "Shell"}, {"p": 304, "t": "Shell"}, {"p": 305, "t": "Build"}, {"p": 306, "t": "Build"}, {"p": 361, "t": "Build"}, {"p": 365, "t": "Build"}, {"p": 366, "t": "Build"}, {"p": 368, "t": "Build"}, {"p": 369, "t": "Build"}, {"p": 370, "t": "Build"}, {"p": 371, "t": "Build"}, {"p": 372, "t": "Build"}, {"p": 367, "t": ""}, {"p": 6, "t": "Reserved"}], "meadow": [{"p": 1, "t": ""}, {"p": 2, "t": "Show home"}, {"p": 3, "t": ""}, {"p": 4, "t": ""}, {"p": 5, "t": ""}, {"p": 6, "t": "Shell"}, {"p": 7, "t": "Shell"}, {"p": 8, "t": "Shell"}, {"p": 98, "t": ""}, {"p": 100, "t": ""}, {"p": 102, "t": ""}, {"p": 103, "t": ""}, {"p": 105, "t": ""}, {"p": 106, "t": ""}, {"p": 114, "t": "Show home"}, {"p": 116, "t": ""}, {"p": 117, "t": ""}]};
 const DEF={name:"",co:"",type:"Management"};
 const TRADES=["Management","Site team","House checks (WDC)","Sales","Cleaner","Carpenter","Plumber","Electrician","Bricklayer","Plasterer","Painter","Groundworker","Roofer","Tiler","Kitchen fitter","Other trade"];
@@ -224,7 +249,7 @@ function showMe(){
   if(me){$("whoName").textContent=me.name;$("whoCo").textContent=[me.co,me.type].filter(Boolean).join(" · ");}
   else{const m=st.lastMe||DEF;$("nm").value=m.name;if(COMPANIES.includes(m.co)){$("coSel").value=m.co;$("co").hidden=true;}else if(m.co){$("coSel").value="Other - type it";$("co").value=m.co;$("co").hidden=false;}else{$("coSel").value="EJT Group";$("co").hidden=true;}$("ty").value=TRADES.includes(m.type)?m.type:"Management";}
 }
-$("saveMe").onclick=()=>{const n=$("nm").value.trim(),c=$("coSel").value==="Other - type it"?$("co").value.trim():$("coSel").value;if(n.split(/\s+/).filter(w=>w.length>1).length<2){$("nmErr").textContent="Please enter your first name and surname - keys can't be signed out without a name.";$("nm").focus();return;}if(!c){$("nmErr").textContent="Please type your company name.";$("co").focus();return;}$("nmErr").textContent="";st.me={name:n,co:c,type:COTRADE[c]||$("ty").value};{const fx=FIXCO[n.toLowerCase().replace(/\s+/g," ")];if(fx){st.me.co=fx.co;st.me.type=fx.type;}}save();showMe();};
+$("saveMe").onclick=()=>{const n=$("nm").value.trim(),c=$("coSel").value==="Other - type it"?$("co").value.trim():$("coSel").value;if(n.split(/\s+/).filter(w=>w.length>1).length<2){$("nmErr").textContent="Please enter your first name and surname - keys can't be signed out without a name.";$("nm").focus();return;}if(!c){$("nmErr").textContent="Please type your company name.";$("co").focus();return;}$("nmErr").textContent="";st.me={name:n,co:c,type:COTRADE[c]||$("ty").value};{const fx=FIXCO[n.toLowerCase().replace(/\s+/g," ")];if(fx){st.me.co=fx.co;st.me.type=fx.type;}}save();showMe();maybeAsk();};
 $("editMe").onclick=()=>{st.lastMe=st.me;st.me=null;showMe();tradeVis();$("nm").focus();};
 
 // ---- Trade colours (copied from the EJT Job Board sticky notes, 03.12.26 - keep in step with it) ----
@@ -278,6 +303,7 @@ function render(){
       const s=document.createElement("span");s.className="s";s.textContent=o.t||"";
       if(pi){const w=document.createElement("span");w.className="o";w.textContent=pi.o+(pi.off?" · OFF HIRE - key back?":"");b.append(n,s,w);}else b.append(n,s);
     } b.onclick=()=>{sel.has(k)?sel.delete(k):sel.add(k);saveSel();render();};
+    if(isMissing(k)){b.classList.add("missing");b.append(el("span","mis","KEY MISSING"));}
     b.setAttribute("aria-pressed",sel.has(k)); g.append(b);
   });
   document.querySelectorAll(".tabs button").forEach(t=>t.setAttribute("aria-selected",t.dataset.s===site));
@@ -290,7 +316,7 @@ function render(){
   $("outBtn").disabled=$("backBtn").disabled=!n;
   const mine=n&&[...sel].every(k=>st.out[k]), none=n&&[...sel].every(k=>!st.out[k]);
   $("outBtn").classList.toggle("suggest",!!none); $("backBtn").classList.toggle("suggest",!!mine);
-  $("clrBtn").hidden=!n;
+  $("clrBtn").hidden=!n; misBtnVis();
   if(!$("blockMsg").hidden)showBlock(outConflicts());
   renderHist();
 }
@@ -323,6 +349,7 @@ function act(kind){
   items.forEach(i=>{let l="- "+lbl(i.s,i.p)+(kind==="OUT"&&i.s==="plant"?" | Plant key":"");
     if(kind==="BACK"){l+=i.outAt?(" | "+kl(i.keys)+" | out "+dt(new Date(i.outAt))+" "+tm(new Date(i.outAt))+" | back "+tm(now)+" | "+dur(now-new Date(i.outAt))):" | out time not on this phone";}
     lines.push(l);});
+  {const ns=noSeenLines(); if(ns.length){lines.push("",...ns); clearNoSeen();}}
   lines.push("","Sent from the EJT Woodlands Key Log ("+VER+")");
   const subj="KEY LOG - "+st.me.name+(st.me.co?" ("+st.me.co+")":"")+" - "+(kind==="OUT"?"OUT ":"BACK ")+items.map(i=>i.s==="plant"?(plantOf(i.p)||{n:i.p}).n:i.p).join(", ")+" - "+dt(now)+" "+tm(now);
   st.back=st.back||{}; items.forEach(i=>{if(kind==="OUT"){st.out[i.k]={at:now.toISOString(),keys:i.keys};delete st.back[i.k];}else{delete st.out[i.k];st.back[i.k]=now.toISOString();}});
@@ -350,7 +377,7 @@ async function postLog(p){
 }
 async function postFS(p){
   const r=await fetch("https://formsubmit.co/ajax/56f0bea2aecb3da67c47844e1a5f7bdf",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},
-    body:JSON.stringify({_subject:p.subj,_template:"box",_captcha:"false",message:p.body})});
+    body:JSON.stringify(Object.assign({_subject:p.subj,_template:"box",_captcha:"false",message:p.body},p.cc?{_cc:p.cc}:{}))});
   const j=await r.json().catch(()=>({})); if(!r.ok||String(j.success)==="false")throw new Error(j.message||("HTTP "+r.status)); return j;
 }
 async function sendNow(p){
@@ -418,6 +445,7 @@ $("shCopy").onclick=async()=>{if(!pending)return;pressed("shCopy");const t=pendi
 $("shClose").onclick=()=>{$("sheet").hidden=true;pressed("");$("tapMsg").textContent="";$("shCopy").textContent="Copy text";};
 async function getJ(u){const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw 0;const j=await r.json();if(!j||!Array.isArray(j.out))throw 0;return j;}
 async function loadLive(){try{LIVE=await getJ(LIVE_URL?(LIVE_URL+"?t="+Date.now()):"keys-out.json");}catch(e){if(LIVE_URL){try{LIVE=await getJ("keys-out.json");}catch(e2){}}}
+  setTimeout(maybeAsk,300);
   $("liveNote").textContent=LIVE.live?("Live - checked "+tm(new Date())+". Coloured = keys out (company shown)."):LIVE.updated?("Keys out board last updated "+LIVE.updated+". Coloured = keys out (company shown)."):"Keys out board not available right now.";render();}
 // Key fob / QR scan: page opened as ...?plot=park-375 adds that plot to the ticked list (scans add up)
 (function(){try{const u=new URL(location.href);const p=(u.searchParams.get("plot")||"").toLowerCase().replace(/[^a-z0-9-]/g,"");
@@ -428,7 +456,128 @@ async function loadLive(){try{LIVE=await getJ(LIVE_URL?(LIVE_URL+"?t="+Date.now(
     u.searchParams.delete("plot"); history.replaceState(null,"",u.pathname+(u.search||""));}
 }catch(e){}})();
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});}
-showMe(); tradeVis(); render(); loadPlant(); loadLive(); setTimeout(flushQueue,1500); setInterval(loadLive,LIVE_URL?30000:120000); setInterval(render,60000);
+// ---- Missing keys (17/12/26, Aaron): "Have you seen these keys?" box, holder check for overdue keys, Management "Report missing" ----
+// missing.json (in this repo) lists keys declared missing; the Key Log scheduled tasks keep it up to date from the KEY MISSING / KEY LOST / KEY FOUND emails.
+const CC_MISSING="dscrivener@ejt63.co.uk";
+var MISSING=[], MLOCAL=[];
+const WHERE=["In the plot","Site cabin","Key board","Someone has it","Somewhere else"];
+function mk(m){return m.s+"-"+m.p;}
+function liveOut(s,p){return (LIVE.out||[]).find(x=>x.s===s&&String(x.p)===String(p));}
+async function loadMissing(){try{const r=await fetch("missing.json",{cache:"no-store"});const j=await r.json();if(j&&Array.isArray(j.keys)){MISSING=j.keys;}}catch(e){}
+  st.mLocal=(st.mLocal||[]).filter(x=>Date.now()-new Date(x.at).getTime()<2*864e5&&!MISSING.some(m=>mk(m)===mk(x))); save(); render(); maybeAsk();}
+function stillMissing(m){
+  const k=mk(m), since=ukDate(m.since);
+  if(m.wasOut&&LIVE.live&&!liveOut(m.s,m.p))return false;            // it was logged out when it went missing and has since been logged back
+  if(st.back&&st.back[k]&&since&&new Date(st.back[k])>since)return false; // logged back on this phone
+  if(st.mFound&&st.mFound[k])return false;                              // this phone said "I've got it"
+  return true;}
+function activeMissing(){const all=MISSING.concat((st.mLocal||[]));const seen=new Set();
+  return all.filter(m=>{const k=mk(m);if(seen.has(k))return false;seen.add(k);return stillMissing(m);}).sort((a,b)=>(ukDate(a.since)||0)-(ukDate(b.since)||0));}
+function isMissing(k){return activeMissing().some(m=>mk(m)===k);}
+function daysSince(s){const d=ukDate(s);if(!d)return "";const a=new Date(d.getFullYear(),d.getMonth(),d.getDate()),t=new Date(),t0=new Date(t.getFullYear(),t.getMonth(),t.getDate());const n=Math.round((t0-a)/864e5);return n<1?"today":"since "+dt(d)+" ("+(n===1?"1 day":n+" days")+")";}
+function myOverdue(){const t0=new Date();t0.setHours(0,0,0,0);
+  return Object.keys(st.out).filter(k=>{const [s,p]=k.split("-");if(s==="plant")return false;
+    if(!(new Date(st.out[k].at)<t0))return false; if(LIVE.live&&!liveOut(s,p))return false; return !isMissing(k);})
+   .map(k=>{const [s,p]=k.split("-");return {s,p,k,at:new Date(st.out[k].at),keys:st.out[k].keys};});}
+function nowTxt(){const d=new Date();return dt(d)+" "+tm(d);}
+function meTxt(){return st.me?(st.me.name+" ("+[st.me.co,st.me.type].filter(Boolean).join(", ")+")"):"Unknown";}
+function sendMissing(subj,lines){const p={subj,body:lines.concat(["","Sent from the EJT Woodlands Key Log ("+VER+")"]).join("\n"),cc:CC_MISSING};
+  postFS(p).catch(()=>{st.queue=st.queue||[];st.queue.push(p);save();});}
+function mLabel(m){return lbl(m.s,m.p)+" "+String(m.keys||"site key").toLowerCase();}
+
+let MASK=null; // the box currently shown: {miss:[...], mine:[...], ans:{}, more:false}
+function maybeAsk(){
+  if(!st.me||!$("mSheet")||!$("mSheet").hidden)return;
+  const today=dt(new Date()); st.mAsk=st.mAsk||{};
+  const miss=activeMissing().filter(m=>st.mAsk[mk(m)]!==today);
+  const mine=myOverdue().filter(o=>st.mAsk["own-"+o.k]!==today);
+  if(!miss.length&&!mine.length)return;
+  MASK={miss,mine,ans:{},more:false,open:null}; drawAsk(); $("mSheet").hidden=false;}
+function el(t,c,txt){const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e;}
+function drawAsk(){const B=$("mBox");B.textContent="";const A=MASK;
+  if(A.mine.length){
+    B.append(el("span","mtag2",A.mine.length>1?A.mine.length+" OF YOUR KEYS STILL OUT":"YOUR KEY IS STILL OUT"));
+    B.append(el("h2","mh","Have you still got "+(A.mine.length>1?"these?":"this?")));
+    A.mine.forEach(o=>{const k="own-"+o.k,row=el("div","mrow"),a=A.ans[k];
+      row.append(el("div","mpn",lbl(o.s,o.p)+" "),el("div","mmu","Logged out by you "+dt(o.at)+" "+tm(o.at)));
+      row.firstChild.append(el("span","mmu",kl(o.keys).toLowerCase()));
+      if(a){row.classList.add(a==="lost"?"mbad":"mdone");row.append(el("div","mres",a==="still"?"Still got it - please bring it back today.":a==="back"?"Ticked below - tap Returning keys to log it back.":"Reported missing to Aaron and Dan. Everyone logging keys will be asked if they've seen it."));}
+      else{const bs=el("div","mbs");
+        const b1=el("button","mb g","Still got it"),b2=el("button","mb s","Returned it"),b3=el("button","mb r","Can't find it");
+        b1.onclick=()=>{A.ans[k]="still";drawAsk();};
+        b2.onclick=()=>{A.ans[k]="back";sel.add(o.k);saveSel();site=o.s;render();drawAsk();};
+        b3.onclick=()=>{A.ans[k]="lost";const lv=liveOut(o.s,o.p);
+          st.mLocal=st.mLocal||[];st.mLocal.push({s:o.s,p:o.p,keys:kl(o.keys),since:nowTxt(),by:st.me.name,last:"Out to "+meTxt()+" since "+dt(o.at)+" "+tm(o.at),wasOut:!!lv,at:new Date().toISOString(),local:true});save();
+          sendMissing("KEY LOST - "+lbl(o.s,o.p)+" "+kl(o.keys)+" - reported by holder "+st.me.name+" - "+nowTxt(),
+            ["KEY LOST (reported by the person who had it)","Key: "+lbl(o.s,o.p)+" - "+kl(o.keys),"Reported by: "+meTxt(),"Logged out to them: "+dt(o.at)+" "+tm(o.at),"Reported: "+nowTxt(),"","Please add it to the missing keys list so everyone logging keys is asked if they've seen it."]);
+          render();drawAsk();};
+        bs.append(b1,b2,b3);row.append(bs);}
+      B.append(row);});
+  }
+  if(A.miss.length){
+    if(A.mine.length)B.append(el("div","msep"));
+    B.append(el("span","mtag",A.miss.length>1?A.miss.length+" KEYS MISSING":"KEY MISSING"));
+    B.append(el("h2","mh",A.miss.length>1?"Have you seen any of these?":"Have you seen this key?"));
+    const show=A.more?A.miss:A.miss.slice(0,5);
+    show.forEach(m=>{const k=mk(m),row=el("div","mrow"),a=A.ans[k];
+      const pn=el("div","mpn",lbl(m.s,m.p)+" ");pn.append(el("span","mmu",String(m.keys||"Site key").toLowerCase()));row.append(pn);
+      row.append(el("div","mmu","Missing "+daysSince(m.since)+(m.last?" · last logged: "+m.last:"")));
+      if(a==="no"){row.append(el("div","mres","Not seen it. Thanks."));}
+      else if(a==="got"){row.classList.add("mdone");row.append(el("div","mres ok","Thanks - Aaron and Dan have been told. It's ticked below: tap Returning keys to log it back, or Taking keys if you're keeping it."));}
+      else if(a==="seen"){row.classList.add("mdone");row.append(el("div","mres ok","Seen it: "+(A.where[k]||"")+(A.note[k]?" - "+A.note[k]:"")),el("div","mmu","Sent to Aaron and Dan"));}
+      else if(A.open===k){
+        row.append(el("div","mlab","Where did you see it?"));const cw=el("div","");
+        WHERE.forEach(w=>{const c=el("button","mch"+(A.pick===w?" on":""),w);c.onclick=()=>{A.pick=w;$("mErr")&&($("mErr").textContent="");drawAsk();};cw.append(c);});row.append(cw);
+        row.append(el("div","mlab","Anything else? (optional)"));const ta=document.createElement("textarea");ta.id="mNote";ta.rows=2;ta.placeholder="On the kitchen worktop in 376, this morning";ta.value=A.draft||"";ta.oninput=()=>{A.draft=ta.value;};row.append(ta);
+        const er=el("p","merr","");er.id="mErr";row.append(er);
+        const go=el("button","mb s wide","Send to the site office");go.onclick=()=>{if(!A.pick){$("mErr").textContent="Pick where you saw it first.";return;}
+          A.where=A.where||{};A.note=A.note||{};A.where[k]=A.pick;A.note[k]=(A.draft||"").trim();A.ans[k]="seen";A.open=null;A.pick=null;A.draft="";
+          sendMissing("KEY SIGHTING - "+lbl(m.s,m.p)+" "+(m.keys||"Site key")+" - seen by "+st.me.name+" - "+nowTxt(),
+            ["KEY SIGHTING","Key: "+lbl(m.s,m.p)+" - "+(m.keys||"Site key"),"Seen: "+A.where[k]+(A.note[k]?" - "+A.note[k]:""),"Seen by: "+meTxt(),"Reported: "+nowTxt(),"Missing since: "+(m.since||"?")]);
+          drawAsk();};
+        const cx=el("button","link","Cancel");cx.onclick=()=>{A.open=null;A.pick=null;drawAsk();};
+        row.append(go,cx);}
+      else{const bs=el("div","mbs");
+        const b1=el("button","mb g","Got it"),b2=el("button","mb s","Seen it"),b3=el("button","mb n","No");
+        b1.onclick=()=>{A.ans[k]="got";st.mFound=st.mFound||{};st.mFound[k]=new Date().toISOString();sel.add(k);saveSel();site=m.s;save();
+          sendMissing("KEY FOUND - "+lbl(m.s,m.p)+" "+(m.keys||"Site key")+" - "+st.me.name+" has it - "+nowTxt(),
+            ["KEY FOUND","Key: "+lbl(m.s,m.p)+" - "+(m.keys||"Site key"),"Has it: "+meTxt(),"Reported: "+nowTxt(),"Missing since: "+(m.since||"?"),"","They have been asked to log it back (or out to themselves) on the Key Log."]);
+          render();drawAsk();};
+        b2.onclick=()=>{A.open=k;A.pick=null;A.draft="";drawAsk();};
+        b3.onclick=()=>{A.ans[k]="no";drawAsk();};
+        bs.append(b1,b2,b3);row.append(bs);}
+      B.append(row);});
+    if(!A.more&&A.miss.length>5){const mo=el("button","link","Show "+(A.miss.length-5)+" more");mo.onclick=()=>{A.more=true;drawAsk();};B.append(mo);}
+  }
+  const any=Object.keys(A.ans).length>0;
+  const fin=el("button","mb "+(any?"g":"n")+" wide big",any?"Done, carry on to key log":(A.miss.length&&!A.mine.length?(A.miss.length>1?"Not seen any of these":"Not seen it"):"Carry on to key log"));
+  fin.onclick=closeAsk; B.append(fin);
+  B.append(el("p","mmu mc","You'll only be asked once a day"));}
+function closeAsk(){const A=MASK,today=dt(new Date());st.mAsk=st.mAsk||{};st.mNo=st.mNo||{};
+  A.miss.forEach(m=>{const k=mk(m);st.mAsk[k]=today;if(!A.ans[k]||A.ans[k]==="no")st.mNo[k]=today;});
+  A.mine.forEach(o=>{st.mAsk["own-"+o.k]=today;});
+  Object.keys(st.mAsk).forEach(k=>{if(st.mAsk[k]!==today)delete st.mAsk[k];});
+  save();$("mSheet").hidden=true;MASK=null;render();
+  if(sel.size)$("scanNote").textContent="Ticked: "+[...sel].map(k=>{const [s,p]=k.split("-");return lbl(s,p);}).join(", ")+". Tap Returning keys or Taking keys below.";}
+function noSeenLines(){const today=dt(new Date());const ks=Object.keys(st.mNo||{}).filter(k=>st.mNo[k]===today);
+  return ks.length?["Missing keys asked today - not seen: "+ks.map(k=>{const [s,p]=k.split("-");return lbl(s,p);}).join(", ")]:[];}
+function clearNoSeen(){st.mNo={};save();}
+// Management only: report ticked keys as missing
+function misBtnVis(){const b=$("misBtn");if(!b)return;b.hidden=!(st.me&&st.me.type==="Management"&&sel.size);
+  b.textContent="Report ticked key"+(sel.size>1?"s":"")+" missing";}
+function reportMissing(){const ks=[...sel];if(!ks.length)return;
+  const names=ks.map(k=>{const [s,p]=k.split("-");return lbl(s,p);}).join(", ");
+  if(!confirm("Report "+names+" as missing?\n\nEveryone logging keys will be asked if they've seen "+(ks.length>1?"them":"it")+", and you and Dan get an email for any sighting."))return;
+  const keyT=document.querySelector("input[name=k]:checked").value==="full"?"Full set":"Site key";
+  ks.forEach(k=>{const [s,p]=k.split("-");const lv=liveOut(s,p);const last=lv?("out to "+(lv.trade||"")+(lv.co?" ("+lv.co+")":"")+(lv.since?" since "+lv.since:"")):"not logged out on the Key Log";
+    const kt=s==="plant"?"Plant key":(lv&&lv.keys)||keyT;
+    st.mLocal=st.mLocal||[];if(!st.mLocal.some(x=>mk(x)===k))st.mLocal.push({s,p,keys:kt,since:nowTxt(),by:st.me.name,last:last.charAt(0).toUpperCase()+last.slice(1),wasOut:!!lv,at:new Date().toISOString(),local:true});
+    sendMissing("KEY MISSING - "+lbl(s,p)+" "+kt+" - reported by "+st.me.name+" - "+nowTxt(),
+      ["KEY MISSING","Key: "+lbl(s,p)+" - "+kt,"Reported by: "+meTxt(),"Reported: "+nowTxt(),"Last logged: "+last,"","Please add it to the missing keys list so everyone logging keys is asked if they've seen it."]);});
+  sel.clear();saveSel();save();render();
+  $("scanNote").textContent="Reported missing: "+names+". It goes on everyone's Key Log within the hour.";}
+$("misBtn").onclick=reportMissing;
+showMe(); tradeVis(); render(); loadPlant(); loadLive(); loadMissing(); setInterval(loadMissing,300000); setTimeout(flushQueue,1500); setInterval(loadLive,LIVE_URL?30000:120000); setInterval(render,60000);
 </script>
 </body>
 </html>
